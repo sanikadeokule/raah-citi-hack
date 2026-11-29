@@ -1,6 +1,6 @@
-:HL["/_next/static/chunks/3lqr6n0gj718h.css","style"]
+:HL["/_next/static/chunks/1tbd7t3it2v9s.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap","style"]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"payouts","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"teacher","h":96,"c":"$Q2"}]]
-0:{"b":"bMfnQGzqoORD4TsE_ANG4","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"pPOwgeD33RTi9helTjuyo","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

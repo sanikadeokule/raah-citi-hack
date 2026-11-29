@@ -5,8 +5,6 @@ import { Mascot } from "@/components/mascot";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-// @ts-expect-error -- @types/react-dom is not installed
-import { createPortal } from "react-dom";
 import { Badge, Card, Shell, Source } from "@/components/ui";
 import { buildRoadmap, computePlan, inr, nearestCentres, rankCareers } from "@/lib/engine";
 import { coursesFor } from "@/lib/helpers";
@@ -49,9 +47,6 @@ function RoadmapView() {
   const [cheer, setCheer] = useState(false);
   const cheerTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(cheerTimer.current), []);
-  // the money summary lives in the right-hand column on a laptop, under Ask Raah
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setSlot(document.getElementById("aside-extra")); }, []);
   const startClass = cls ?? profileClass;
   const r = useMemo(() => (data && profile && careerId ? buildRoadmap(data, profile, careerId, startClass) : null),
     [data, profile, careerId, startClass]);
@@ -82,11 +77,11 @@ function RoadmapView() {
   const journey = r.stages.filter((s: any) => s.months > 0);
   const others = top.filter((s: any) => s.career.id !== careerId);
 
-  const costBlock = (compact: boolean) => (
+  const costBlock = () => (
     <>
       <Card>
-        {compact && <p className="mb-2 truncate text-sm font-bold text-[var(--brand-ink)]">{r.career.name}</p>}
-        <div className="grid grid-cols-2 gap-2">
+        <p className="mb-2 text-sm font-bold text-[var(--brand-ink)]">{r.career.name}</p>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           <Tile label={t("rm_total_cost")} value={range(tot.cost_low, tot.cost_high)} />
           <Tile label={t("rm_scholarships")} value={tot.scholarship_high ? `− ${range(tot.scholarship_low, tot.scholarship_high)}` : "—"} tone="good" />
           <Tile label={t("rm_stipend")} value={tot.stipend ? `− ${inr(tot.stipend)}` : "—"} tone="good" />
@@ -98,7 +93,7 @@ function RoadmapView() {
             <div>
               <div className="text-xs">{t("rm_first_salary")}</div>
               <div className="text-lg font-bold">{inr(r.income.median)}<span className="text-xs font-normal">/{t("rm_month")}</span></div>
-              {!compact && r.income.low !== r.income.high && <div className="text-xs">{range(r.income.low, r.income.high)}</div>}
+              {r.income.low !== r.income.high && <div className="text-xs">{range(r.income.low, r.income.high)}</div>}
             </div>
             {r.payback && (
               <div className="text-right text-xs">
@@ -108,10 +103,10 @@ function RoadmapView() {
             )}
           </div>
         )}
-        {!compact && <p className="mt-2 text-xs text-[var(--muted)]">{t("rm_cost_note")}</p>}
+        <p className="mt-2 text-xs text-[var(--muted)]">{t("rm_cost_note")}</p>
       </Card>
       <MakeMine />
-      {!compact && <p className="text-center text-xs text-[var(--muted)]">{t("rm_footer", { file: data.version.file })}</p>}
+      <p className="text-center text-xs text-[var(--muted)]">{t("rm_footer", { file: data.version.file })}</p>
     </>
   );
   // every step on ONE row at desktop width, however many steps the road has
@@ -289,13 +284,8 @@ function RoadmapView() {
           </div>
         </Card>
 
-        {/* the money summary: under Ask Raah in the right-hand column on a laptop, below the road on a phone */}
-        <div className="flex flex-col gap-3 xl:hidden">{costBlock(false)}</div>
-        <div className="hidden space-y-1 text-xs text-[var(--muted)] xl:block">
-          <p>{t("rm_cost_note")}</p>
-          <p>{t("rm_footer", { file: data.version.file })}</p>
-        </div>
-        {slot && createPortal(costBlock(true), slot)}
+        {/* the money summary: right under the road, same place and same card on every screen size */}
+        <div className="flex flex-col gap-3">{costBlock()}</div>
       </>)}
       {cheer && (
         <div role="status" className="pointer-events-none fixed inset-x-0 bottom-8 z-50 flex justify-center px-4">
