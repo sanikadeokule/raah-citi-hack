@@ -157,3 +157,26 @@ def test_teacher_can_reset_a_forgotten_pin_and_profile_stays():
 
 def test_public_data_stays_open():
     assert c.get("/api/data").status_code == 200
+
+
+def test_two_google_accounts_can_both_sign_up(monkeypatch):
+    """Google accounts have no mobile number; each used to be saved with an empty phone, so the second one broke the unique (phone, role) rule."""
+    import jwt as pyjwt
+
+    class FakeResp:
+        def __init__(self, sub): self.sub = sub
+        def raise_for_status(self): pass
+        def json(self): return {"id_token": pyjwt.encode({"sub": self.sub, "name": "G " + self.sub}, "k", algorithm="HS256")}
+
+    for n, sub in enumerate(("1001", "1002", "1003")):
+        monkeypatch.setattr(auth.httpx, "post", lambda *a, _s=sub, **k: FakeResp(_s))
+        auth._oauth_states[f"st{n}"] = "student"
+        r = c.get(f"/api/auth/google/callback?code=x&state=st{n}", follow_redirects=False)
+        assert r.status_code in (302, 307) and "token=" in r.headers["location"], r.headers.get("location")
+    # the same Google account signing in again is the same user, not a new one
+    monkeypatch.setattr(auth.httpx, "post", lambda *a, **k: FakeResp("1001"))
+    auth._oauth_states["again"] = "student"
+    r = c.get("/api/auth/google/callback?code=x&state=again", follow_redirects=False)
+    assert "token=" in r.headers["location"]
+    with db.connect() as con:
+        assert con.execute("SELECT COUNT(*) AS n FROM users WHERE google_sub IN ('1001','1002','1003')").fetchone()["n"] == 3
