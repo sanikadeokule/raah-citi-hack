@@ -83,7 +83,8 @@ def system_prompt(lang: str, profile: dict, signed_in: bool) -> str:
             "latest_notices, and read_notice to open one notice; give the official link.\n"
             f"Use at most {MAX_STEPS} rounds of tool calls, then answer.\n"
             "Each tool result is numbered [1], [2]... in the order you called them. After each fact write the number "
-            "of the result it came from, like [2].\n"
+            "of the result it came from, like [2] - plain square brackets with just that number, never a row id or "
+            "any other mark inside them.\n"
             "Copy every amount, date, percentage and limit exactly as a tool returned it (same digits); never add up, "
             "convert, round or estimate. If the tools do not have the answer, say Raah's data does not have it and "
             "suggest asking the teacher. Call a figure marked 'Estimate' an estimate.\n"
@@ -229,10 +230,16 @@ def _flatten(msgs: list[dict]) -> list[dict]:
     return out
 
 
+def _clean_citations(answer: str) -> str:
+    """Some providers write their own citation marks (e.g. OpenAI's "【1†row_id=APP17】") instead of the
+    plain "[1]" we ask for in the prompt. Fold those back into "[1]" so the row id never reaches the student."""
+    return re.sub(r"【\s*(\d+)\s*(?:†[^】]*)?】", r"[\1]", answer)
+
+
 def finish(body: AskBody, answer: str | None, results: list, steps: list[dict], profile: dict, mode: str,
            provider: str | None) -> dict:
     """Ground the answer in what the tools returned; otherwise fall back to the one-shot RAG answer."""
-    answer = (answer or "").strip()
+    answer = _clean_citations((answer or "").strip())
     context = "\n".join(json.dumps(r, ensure_ascii=False) for r in results) + f"\n{body.question}\n{json.dumps(profile)}"
     if answer and rag.grounded(answer, context):
         cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", answer) if 1 <= int(n) <= len(steps)})
