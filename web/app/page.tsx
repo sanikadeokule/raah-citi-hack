@@ -21,16 +21,6 @@ import { tradeMatches } from "@/lib/listings";
 import { notifTitle, notifLink } from "@/lib/notiflabel";
 
 // icon values are names from components/icon.tsx
-const TILES = [
-  { href: "/discover/", icon: "chat", key: "home_discover" },
-  { href: "/careers/", icon: "compass", key: "home_careers" },
-  { href: "/colleges/", icon: "graduation", key: "home_colleges" },
-  { href: "/learn/", icon: "book", key: "home_learn" },
-  { href: "/opportunity/", icon: "briefcase", key: "home_opportunity" },
-  { href: "/eligibility/", icon: "clipboard", key: "home_eligibility" },
-  { href: "/compare/", icon: "scales", key: "home_compare" },
-  { href: "/notifications/", icon: "bell", key: "home_notifications" },
-];
 // the student home has six tiles; alerts live in the top bar, progress/roadmap/mentor in the profile menu
 const STUDENT_TILES = [
   { href: "/careers/", icon: "compass", key: "home_careers", color: MODULE_COLOR.careers },
@@ -234,12 +224,14 @@ export default function Home() {
       <p className="-mt-1 px-1 text-xs leading-snug text-[var(--muted)]">{t("tagline")}</p>
 
       {isTeacher ? (
-        <>
+        // class dashboard on the left, the same student-view tiles a real student sees on the right - uses
+        // the full width on a laptop instead of a single narrow stacked column with empty space beside it
+        <div className="flex flex-1 flex-col gap-3 xl:grid xl:grid-cols-[320px_1fr] xl:items-start xl:gap-4">
+        <div className="flex flex-col gap-3">
         <ClassDashboardCard />
-        {/* two big tiles below the class card */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 xl:grid-cols-1">
           <button onClick={() => setTTab(tTab === "tools" ? "class" : "tools")} aria-pressed={tTab === "tools"}
-            className={`flex flex-col items-center justify-center rounded-2xl border-b-4 border-[var(--accent)] px-1 py-5 text-center shadow-sm active:scale-95 ${tTab === "tools" ? "bg-[var(--brand)] text-white" : "bg-[var(--card)] text-[var(--brand-ink)]"}`}>
+            className={`flex flex-col items-center justify-center rounded-2xl border-b-4 border-[var(--accent)] px-1 py-5 text-center shadow-sm active:scale-95 xl:hidden ${tTab === "tools" ? "bg-[var(--brand)] text-white" : "bg-[var(--card)] text-[var(--brand-ink)]"}`}>
             <Icon name="graduation" size={36} />
             <span className="mt-2 text-sm font-semibold leading-tight">{t("tab_student")}</span>
           </button>
@@ -248,7 +240,8 @@ export default function Home() {
             <span className="mt-2 text-sm font-semibold leading-tight">{t("home_money")}</span>
           </Link>
         </div>
-        {tTab === "tools" && <>
+        </div>
+        <div className={`flex-col gap-3 ${tTab === "tools" ? "flex" : "hidden xl:flex"}`}>
         {profile && data?.students?.length > 0 && (
           <div className="rounded-xl bg-[var(--card)] p-3 ring-1 ring-black/5">
             <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
@@ -260,16 +253,30 @@ export default function Home() {
             </label>
           </div>
         )}
+        {/* the exact tiles a real student sees on their Home - same icons, colours and subtitles */}
         <div className="grid grid-cols-3 gap-2">
-          {[{ href: "/ask/", icon: "chat", key: "home_ask" }, ...TILES, { href: "/exams/", icon: "clipboard", key: "home_exams" }].map((x) => (
-            <Link key={x.href} href={x.href} className="flex flex-col items-center rounded-xl bg-[var(--card)] px-1 py-2.5 text-center text-xs leading-tight ring-1 ring-black/5 active:scale-95">
-              <Icon name={x.icon} size={24} className="mb-1" />{t(x.key)}
+          {STUDENT_TILES.map((x) => (
+            <Link key={x.href} href={x.href} className="flex flex-col items-center justify-center rounded-2xl border-b-4 bg-[var(--card)] px-1.5 py-2 text-center shadow-sm ring-1 ring-black/10 active:scale-95"
+              style={{ borderBottomColor: x.color }}>
+              <span className="tile-icon grid h-9 w-9 place-items-center rounded-xl" style={{ background: `color-mix(in srgb, ${x.color} 16%, transparent)`, color: x.color }}>
+                <Icon name={x.icon} size={20} />
+              </span>
+              <span className="mt-1.5 text-xs font-semibold leading-tight">{t(x.key)}</span>
+              <span className="mt-0.5 hidden text-[10px] leading-tight text-[var(--muted)] sm:line-clamp-2">{tileSub[x.key]}</span>
             </Link>
           ))}
         </div>
-        <ProShelf />
-        </>}
-        </>
+        <ProShelf grow />
+        <Link href="/ask/" className="flex items-center gap-3 rounded-2xl bg-[var(--brand)] px-4 py-3 text-white shadow-sm active:scale-95">
+          <Icon name="chat" size={24} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{t("home_ask")}</span>
+            <span className="block truncate text-xs text-white/80">{t("ask_ex1")}</span>
+          </span>
+          <Icon name="mic" size={18} />
+        </Link>
+        </div>
+        </div>
       ) : (
         // the whole screen fits without scrolling on a laptop: main column on the left, Alerts + the activity
         // log beside it on the right (xl and up); a phone keeps one stacked column in the same order
