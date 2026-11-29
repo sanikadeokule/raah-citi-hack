@@ -7,29 +7,18 @@ import { Card, Shell, SpeakButton } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { Mascot } from "@/components/mascot";
-import { MODULE_COLOR } from "@/components/modulehero";
 import { todaysStep, type Step } from "@/lib/todaysstep";
-import { myCareer, examsForStudent, coursesForStudent } from "@/lib/tailor";
+import { myCareer } from "@/lib/tailor";
 import { TeacherInbox } from "@/components/inbox";
 import { ProShelf } from "@/components/pro";
 import { getKV, setKV } from "@/lib/db";
 import { useApp } from "@/lib/store";
 import { placeLabel } from "@/lib/questions";
 import { BUILD_ROADMAP_HREF } from "@/lib/roadmap";
-import { eligibility, rankCareers } from "@/lib/engine";
-import { tradeMatches } from "@/lib/listings";
 import { notifTitle, notifLink } from "@/lib/notiflabel";
+import { tileSubFor } from "@/lib/hometiles";
+import { StudentTiles, AskBar } from "@/components/studenttiles";
 
-// icon values are names from components/icon.tsx
-// the student home has six tiles; alerts live in the top bar, progress/roadmap/mentor in the profile menu
-const STUDENT_TILES = [
-  { href: "/careers/", icon: "compass", key: "home_careers", color: MODULE_COLOR.careers },
-  { href: "/colleges/", icon: "graduation", key: "home_colleges", color: MODULE_COLOR.colleges },
-  { href: "/eligibility/", icon: "rupee", key: "home_eligibility", color: MODULE_COLOR.scholarships },
-  { href: "/exams/", icon: "clipboard", key: "home_exams", color: MODULE_COLOR.exams },
-  { href: "/learn/", icon: "book", key: "home_learn", color: MODULE_COLOR.learn },
-  { href: "/opportunity/", icon: "briefcase", key: "home_opportunity", color: MODULE_COLOR.jobs },
-];
 // A teacher's main job is the class: one big card to the class dashboard with the headline numbers.
 function ClassDashboardCard() {
   const { t, auth, authFetch, online, data } = useApp();
@@ -138,7 +127,6 @@ export default function Home() {
   const { t, profile, setProfile, data, auth, authFetch, showToast } = useApp();
   const router = useRouter();
   const [stepRun, setStepRun] = useState(0);
-  const [tTab, setTTab] = useState<"class" | "tools">("class");
   const isTeacher = auth?.user.role === "teacher";
   // greet the signed-in person by their registered name, never by a demo profile
   const greetName = auth?.user.name || (isTeacher ? null : profile?.name) || "";
@@ -171,25 +159,7 @@ export default function Home() {
   };
   const details = profile ? [profile.class && t("class_n", { n: profile.class }), placeLabel(t, profile.taluka), categoryLabel(profile.category, t)].filter(Boolean).join(" · ") : "";
   // tile subtitles: next exam for you, how many free courses close the gap, jobs near you
-  const examRows = useMemo(() => (data && profile ? examsForStudent(data, profile) : []), [data, profile]);
-  const nextExam = examRows.find((r) => r.mine) ?? examRows[0] ?? null;
-  const courseRows = useMemo(() => (data && profile ? coursesForStudent(data, profile) : []), [data, profile]);
-  const gapCount = courseRows.filter((r) => r.mine).length;
-  const schCount = useMemo(() => (data && profile ? eligibility(data, profile).filter((e: any) => e.status !== "not_eligible").length : 0), [data, profile]);
-  const topCount = useMemo(() => (data && profile ? rankCareers(data, profile, 5).length : 0), [data, profile]);
-  const jobsForMine = useMemo(() => {
-    const naps: any[] = data?.naps ?? [];
-    return mine ? naps.filter((n) => tradeMatches(n, mine.career)) : [];
-  }, [data, mine]);
-  const jobNearCount = jobsForMine.length || (data?.naps?.length ?? 0);
-  const tileSub: Record<string, string> = {
-    home_careers: t("home_tile_careers_sub", { n: topCount || 5 }),
-    home_colleges: t("home_tile_colleges_sub"),
-    home_eligibility: t("home_tile_schol_sub", { n: schCount }),
-    home_exams: nextExam ? t("home_tile_exams_sub", { exam: nextExam.item.name, date: nextExam.item.dates || nextExam.item.timing || "" }) : t("home_tile_exams_sub_none"),
-    home_learn: t("home_tile_learn_sub", { n: gapCount }),
-    home_opportunity: t("home_tile_jobs_sub", { n: jobNearCount }),
-  };
+  const tileSub = useMemo(() => tileSubFor(t, data, profile), [t, data, profile]);
   // "How Raah decided": under What Raah did for you on a big screen, under the step card on a phone; it scrolls inside a fixed box so it never changes the page's size
   const traceItems = [
     ...(agentStep?.looked?.length ? [t("step_looked", { tools: agentStep.looked.map((x) => x.label).join(", ") })] : []),
@@ -224,58 +194,18 @@ export default function Home() {
       <p className="-mt-1 px-1 text-xs leading-snug text-[var(--muted)]">{t("tagline")}</p>
 
       {isTeacher ? (
-        // class dashboard on the left, the same student-view tiles a real student sees on the right - uses
-        // the full width on a laptop instead of a single narrow stacked column with empty space beside it
-        <div className="flex flex-1 flex-col gap-3 xl:grid xl:grid-cols-[320px_1fr] xl:items-start xl:gap-4">
-        <div className="flex flex-col gap-3">
-        <ClassDashboardCard />
-        <div className="grid grid-cols-2 gap-2 xl:grid-cols-1">
-          <button onClick={() => setTTab(tTab === "tools" ? "class" : "tools")} aria-pressed={tTab === "tools"}
-            className={`flex flex-col items-center justify-center rounded-2xl border-b-4 border-[var(--accent)] px-1 py-5 text-center shadow-sm active:scale-95 xl:hidden ${tTab === "tools" ? "bg-[var(--brand)] text-white" : "bg-[var(--card)] text-[var(--brand-ink)]"}`}>
+        // three cards side by side on a laptop (class dashboard, student view, money) instead of one
+        // narrow stacked column with the rest of the screen empty; Student view opens its own full page
+        <div className="grid grid-cols-2 gap-2 xl:grid-cols-3">
+          <div className="col-span-2 xl:col-span-1"><ClassDashboardCard /></div>
+          <Link href="/teacher/preview/" className="flex flex-col items-center justify-center rounded-2xl border-b-4 border-[var(--accent)] bg-[var(--card)] px-1 py-5 text-center text-[var(--brand-ink)] shadow-sm active:scale-95">
             <Icon name="graduation" size={36} />
             <span className="mt-2 text-sm font-semibold leading-tight">{t("tab_student")}</span>
-          </button>
+          </Link>
           <Link href="/money/" className="flex flex-col items-center justify-center rounded-2xl border-b-4 border-[var(--accent)] bg-[var(--card)] px-1 py-5 text-center text-[var(--brand-ink)] shadow-sm active:scale-95">
             <Icon name="bank" size={36} />
             <span className="mt-2 text-sm font-semibold leading-tight">{t("home_money")}</span>
           </Link>
-        </div>
-        </div>
-        <div className={`flex-col gap-3 ${tTab === "tools" ? "flex" : "hidden xl:flex"}`}>
-        {profile && data?.students?.length > 0 && (
-          <div className="rounded-xl bg-[var(--card)] p-3 ring-1 ring-black/5">
-            <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
-              {t("preview_demo")}
-              <select aria-label={t("preview_demo")} value={profile.id ?? ""} onChange={(e) => setProfile(data.students.find((s: any) => s.id === e.target.value))}
-                className="flex-1 rounded bg-[var(--bg)] px-2 py-1 text-sm">
-                {data.students.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-            </label>
-          </div>
-        )}
-        {/* the exact tiles a real student sees on their Home - same icons, colours and subtitles */}
-        <div className="grid grid-cols-3 gap-2">
-          {STUDENT_TILES.map((x) => (
-            <Link key={x.href} href={x.href} className="flex flex-col items-center justify-center rounded-2xl border-b-4 bg-[var(--card)] px-1.5 py-2 text-center shadow-sm ring-1 ring-black/10 active:scale-95"
-              style={{ borderBottomColor: x.color }}>
-              <span className="tile-icon grid h-9 w-9 place-items-center rounded-xl" style={{ background: `color-mix(in srgb, ${x.color} 16%, transparent)`, color: x.color }}>
-                <Icon name={x.icon} size={20} />
-              </span>
-              <span className="mt-1.5 text-xs font-semibold leading-tight">{t(x.key)}</span>
-              <span className="mt-0.5 hidden text-[10px] leading-tight text-[var(--muted)] sm:line-clamp-2">{tileSub[x.key]}</span>
-            </Link>
-          ))}
-        </div>
-        <ProShelf grow />
-        <Link href="/ask/" className="flex items-center gap-3 rounded-2xl bg-[var(--brand)] px-4 py-3 text-white shadow-sm active:scale-95">
-          <Icon name="chat" size={24} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{t("home_ask")}</span>
-            <span className="block truncate text-xs text-white/80">{t("ask_ex1")}</span>
-          </span>
-          <Icon name="mic" size={18} />
-        </Link>
-        </div>
         </div>
       ) : (
         // the whole screen fits without scrolling on a laptop: main column on the left, Alerts + the activity
@@ -324,29 +254,11 @@ export default function Home() {
         )}
 
         {/* six small tiles (two rows of three), then the three Pro features as a third row, all one consistent grid */}
-        <div className="grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-[1.6] xl:grid-rows-2">
-          {STUDENT_TILES.map((x) => (
-            <Link key={x.href} href={x.href} className="flex flex-col items-center justify-center rounded-2xl border-b-4 bg-(--card) px-1.5 py-2 text-center xl:min-h-[5.5rem] text-(--brand-ink) shadow-sm ring-1 ring-black/10 active:scale-95"
-              style={{ borderBottomColor: x.color }}>
-              <span className="tile-icon grid h-9 w-9 place-items-center rounded-xl xl:h-10 xl:w-10" style={{ background: `color-mix(in srgb, ${x.color} 16%, transparent)`, color: x.color }}>
-                <Icon name={x.icon} size={20} />
-              </span>
-              <span className="mt-1.5 text-xs font-semibold leading-tight xl:text-sm">{t(x.key)}</span>
-              <span className="mt-0.5 hidden text-[10px] leading-tight text-(--muted) sm:line-clamp-2 xl:line-clamp-1 xl:text-xs">{tileSub[x.key]}</span>
-            </Link>
-          ))}
-        </div>
+        <StudentTiles tileSub={tileSub} big />
 
         <ProShelf grow />
 
-        <Link href="/ask/" className="mt-auto flex items-center gap-3 rounded-2xl bg-(--brand) px-4 py-3 text-white shadow-sm active:scale-95">
-          <Icon name="chat" size={24} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{t("home_ask")}</span>
-            <span className="block truncate text-xs text-white/80">{t("ask_ex1")}</span>
-          </span>
-          <Icon name="mic" size={18} />
-        </Link>
+        <AskBar className="mt-auto" />
         </div>
 
         {/* Alerts and the activity log, beside everything else on a big screen */}

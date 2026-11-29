@@ -1,5 +1,5 @@
-:HL["/_next/static/chunks/3acg7eud8sgla.css","style"]
+:HL["/_next/static/chunks/12k1_rl3po_9p.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"activity","h":96,"c":"$Q2"}]]
-0:{"b":"NbgRneh2YZx7loLtk57r3","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"G6k54rSL055dJ6SPjIVq2","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
