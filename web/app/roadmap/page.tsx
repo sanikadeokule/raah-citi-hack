@@ -85,6 +85,7 @@ function RoadmapView() {
   const costBlock = (compact: boolean) => (
     <>
       <Card>
+        {compact && <p className="mb-2 truncate text-sm font-bold text-[var(--brand-ink)]">{r.career.name}</p>}
         <div className="grid grid-cols-2 gap-2">
           <Tile label={t("rm_total_cost")} value={range(tot.cost_low, tot.cost_high)} />
           <Tile label={t("rm_scholarships")} value={tot.scholarship_high ? `− ${range(tot.scholarship_low, tot.scholarship_high)}` : "—"} tone="good" />
