@@ -180,3 +180,35 @@ def test_two_google_accounts_can_both_sign_up(monkeypatch):
     assert "token=" in r.headers["location"]
     with db.connect() as con:
         assert con.execute("SELECT COUNT(*) AS n FROM users WHERE google_sub IN ('1001','1002','1003')").fetchone()["n"] == 3
+
+
+def test_google_teacher_needs_allowlisted_email(monkeypatch):
+    """PIN registration only lets listed numbers become teachers; Google sign-in must not be a way around that."""
+    import jwt as pyjwt
+
+    def fake(sub, email, verified=True):
+        class R:
+            def raise_for_status(self): pass
+            def json(self): return {"id_token": pyjwt.encode({"sub": sub, "name": "T", "email": email, "email_verified": verified}, "k", algorithm="HS256")}
+        monkeypatch.setattr(auth.httpx, "post", lambda *a, **k: R())
+
+    def sign_in(state, role):
+        auth._oauth_states[state] = role
+        return c.get(f"/api/auth/google/callback?code=x&state={state}", follow_redirects=False).headers["location"]
+
+    monkeypatch.setenv("RAAH_TEACHER_EMAILS", "Teacher@School.in")
+    fake("2001", "stranger@gmail.com")
+    assert "error=not_on_teacher_list" in sign_in("t1", "teacher")
+    fake("2002", "teacher@school.in", verified=False)
+    assert "error=not_on_teacher_list" in sign_in("t2", "teacher")
+    with db.connect() as con:
+        assert con.execute("SELECT COUNT(*) AS n FROM users WHERE google_sub IN ('2001','2002')").fetchone()["n"] == 0
+    fake("2003", "teacher@school.in")
+    loc = sign_in("t3", "teacher")
+    assert "token=" in loc and "role=teacher" in loc
+    # removed from the list later: an existing Google teacher is blocked on the next sign-in
+    monkeypatch.setenv("RAAH_TEACHER_EMAILS", "")
+    assert "error=not_on_teacher_list" in sign_in("t4", "student")
+    # students are unaffected
+    fake("2004", "kid@gmail.com")
+    assert "token=" in sign_in("t5", "student")

@@ -228,7 +228,7 @@ Students and teachers sign in with their mobile number and a PIN.
 
 | | Student | Teacher |
 |---|---|---|
-| Who can register | Anyone with a 10-digit Indian mobile number | Only numbers listed in `RAAH_TEACHER_PHONES` |
+| Who can register | Anyone with a 10-digit Indian mobile number | Only numbers listed in `RAAH_TEACHER_PHONES` (Google sign-in: verified emails in `RAAH_TEACHER_EMAILS`) |
 | Screens | Discover, Careers, plans, Compare, Scholarships, Learn, Jobs, Profile, What Raah did for you | Everything a student sees, plus Class dashboard and Money |
 | Server access | Own profile, own synced activity, own AA consent | Class data, bulk recommend, pain.001 payouts and ledger, any consent |
 
