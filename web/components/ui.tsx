@@ -134,7 +134,7 @@ export function Shell({ title, back = "/", role = "any", publicPage = false, fit
           </Card>
         ) : data || publicPage ? children : <Loading />}
       </main>
-      {withAside && <div className="hidden xl:block xl:py-6"><div className="flex flex-col gap-3">{aside ?? <SideInfo />}<div id="aside-extra" className="flex w-80 flex-col gap-3 empty:hidden" /></div></div>}
+      {withAside && <div className="hidden xl:block xl:py-6">{aside ?? <SideInfo />}</div>}
       </div>
       </div>
       </div>
