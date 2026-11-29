@@ -113,8 +113,9 @@ function RoadmapView() {
       {!compact && <p className="text-center text-xs text-[var(--muted)]">{t("rm_footer", { file: data.version.file })}</p>}
     </>
   );
-  const nCols = Math.min(Math.max(r.stages.length, 1), 4);
-  const colClass = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4"][nCols];
+  // every step on ONE row at desktop width, however many steps the road has
+  const nCols = Math.max(r.stages.length, 1);
+  const colClass = "lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]";
 
   return (
     <>
@@ -217,14 +218,14 @@ function RoadmapView() {
             </>
           )}
 
-          <div className={`mt-3 grid gap-2.5 pt-5 ${colClass}`}>
+          <div style={{ "--n": nCols } as React.CSSProperties} className={`mt-3 grid gap-2.5 pt-5 ${colClass}`}>
           {r.stages.map((s: any, i: number) => {
             const k = KIND[s.kind] || KIND.course;
             const last = i === r.stages.length - 1;
             const y1 = year0 + Math.floor(s.start_month / 12);
             const y2 = year0 + Math.floor((s.start_month + Math.max(s.months, 1) - 1) / 12);
             return (
-              <div key={i} id={`stage-${i}`} className="flex flex-col items-center">
+              <div key={i} id={`stage-${i}`} className="flex min-w-0 flex-col items-center">
                 <div className="relative flex w-full flex-col items-center">
                   {!last && <span aria-hidden className="absolute left-1/2 top-5 z-0 hidden h-1 w-[calc(100%+0.625rem)] rounded-full lg:block" style={{ background: `linear-gradient(90deg, ${k.color}, ${KIND[r.stages[i + 1].kind]?.color})` }} />}
                   {s.now ? (
@@ -268,7 +269,7 @@ function RoadmapView() {
                   </div>
                 )}
 
-                <p className="mt-2 text-sm">{s.what}</p>
+                <p className="mt-2 break-words text-sm">{s.what}</p>
                 {s.scholarship && <p className="mt-1 text-xs text-[var(--muted)]">{s.scholarship.names.join(", ")}</p>}
                 {s.exams.map((e: any) => (
                   <p key={e.id} className="mt-1 text-xs text-[var(--muted)]">{e.name}: {e.timing}{e.fee !== null ? ` · ${t("rm_fee")} ${inr(e.fee)}` : ""}

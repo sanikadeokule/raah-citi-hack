@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import hashlib
 import time
 
 import httpx
@@ -238,8 +239,9 @@ def has_pro(u: dict) -> bool:
 
 
 def public(u: dict) -> dict:
-    return {"id": u["id"], "role": u["role"], "name": u.get("name"), "phone": "XXXXXX" + u["phone"][-4:],
-            "is_pro": has_pro(u)}
+    phone = u.get("phone") or ""
+    shown = "XXXXXX" + phone[-4:] if phone.isdigit() else ""  # Google accounts have no mobile number
+    return {"id": u["id"], "role": u["role"], "name": u.get("name"), "phone": shown, "is_pro": has_pro(u)}
 
 
 @router.get("/me")
@@ -407,11 +409,13 @@ def google_callback(code: str = Query(default=""), state: str = Query(default=""
     with db.connect() as con:
         row = con.execute("SELECT id, role, name FROM users WHERE google_sub = ?", (google_sub,)).fetchone()
         if row is None:
-            # First Google login: create a new account with no phone/PIN
+            # First Google login: create a new account with no PIN. The (phone, role) pair must stay unique, so a
+            # Google account gets a placeholder "g" + 9 hex characters of its Google id instead of a shared empty phone.
+            placeholder = "g" + hashlib.sha1(str(google_sub).encode()).hexdigest()[:9]
             con.execute(
                 "INSERT INTO users (phone, role, name, google_sub, failed_logins, locked_until, created_at) "
                 "VALUES (?, ?, ?, ?, 0, 0, ?)",
-                ("", role, name, google_sub, now),
+                (placeholder, role, name, google_sub, now),
             )
             row = con.execute("SELECT id, role, name FROM users WHERE google_sub = ?", (google_sub,)).fetchone()
         else:
