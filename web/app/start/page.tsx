@@ -284,7 +284,7 @@ function Start() {
                   <div className="rounded-xl bg-[var(--bg)] p-3"><dt className="text-xs text-[var(--muted)]">{t("total_cost")}</dt><dd className="text-lg font-bold">{inr(result.r.costs.total)}</dd></div>
                   <div className="rounded-xl bg-[var(--bg)] p-3"><dt className="text-xs text-[var(--muted)]">{t("start_after_aid")}</dt><dd className="text-lg font-bold">{inr(result.r.net_cost)}</dd></div>
                   <div className="rounded-xl bg-[var(--bg)] p-3"><dt className="text-xs text-[var(--muted)]">{t("start_scholarships")}</dt><dd className="text-lg font-bold">{result.schol}</dd></div>
-                  <div className="rounded-xl bg-[var(--bg)] p-3"><dt className="text-xs text-[var(--muted)]">{t("payback")}</dt><dd className="text-lg font-bold">{result.r.payback?.median?.months_after_training != null ? t(result.r.payback.median.months_after_training === 1 ? "start_month" : "start_months", { n: result.r.payback.median.months_after_training }) : "—"}</dd></div>
+                  <div className="rounded-xl bg-[var(--bg)] p-3"><dt className="text-xs text-[var(--muted)]">{t("payback")}</dt><dd className="text-lg font-bold">{paybackLine(t, result.r.payback?.median?.months_after_training)}</dd></div>
                 </dl>
               )}
               <p className="text-xs text-[var(--muted)]">{t("start_estimates_note")}</p>
@@ -348,6 +348,13 @@ function Start() {
       )}
     </div>
   );
+}
+
+// scholarships can cover (or exceed) the cost, so 0 months isn't a real wait - say so instead
+function paybackLine(t: any, m: number | null | undefined) {
+  if (m == null) return "—";
+  if (m === 0) return t("rm_payback_covered");
+  return t(m === 1 ? "start_month" : "start_months", { n: m });
 }
 
 export default function StartPage() {
