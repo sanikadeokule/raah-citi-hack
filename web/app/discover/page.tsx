@@ -59,7 +59,7 @@ function IkigaiVenn({ t, className = "mx-auto w-full max-w-xs" }: { t: (k: strin
         <circle key={k as string} cx={cx as number} cy={cy as number} r="64" fill={dashed ? "none" : "var(--brand)"} fillOpacity={dashed ? 0 : 0.14} stroke="var(--brand)" strokeWidth="2.5" strokeDasharray={dashed ? "7 6" : undefined} />
       ))}
       <g fontSize="9.5" fontWeight="700" fill="var(--ink)" textAnchor="middle">
-        {([[150, 46, "ik_circle_love"], [52, 142, "ik_circle_good"], [252, 142, "ik_circle_needed"], [150, 246, "ik_circle_pays"]] as const).map(([x, y, k]) => {
+        {([[150, 46, "ik_circle_love"], [52, 142, "ik_circle_good"], [234, 142, "ik_circle_needed"], [150, 246, "ik_circle_pays"]] as const).map(([x, y, k]) => {
           const w = t(k).split(" "); const lines: string[] = [];
           for (let i = 0; i < w.length; i += 2) lines.push(w.slice(i, i + 2).join(" "));
           return <text key={k} x={x} y={y}>{lines.map((l, i) => <tspan key={i} x={x} dy={i ? 11 : 0}>{l}</tspan>)}</text>;
