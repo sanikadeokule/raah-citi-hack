@@ -161,17 +161,37 @@ export default function Home() {
   // tile subtitles: next exam for you, how many free courses close the gap, jobs near you
   const tileSub = useMemo(() => tileSubFor(t, data, profile), [t, data, profile]);
   // "How Raah decided": under What Raah did for you on a big screen, under the step card on a phone; it scrolls inside a fixed box so it never changes the page's size
-  const traceItems = [
+  // summary (what Raah looked at, why) in brand colour on top; the step trace below reads top to bottom with arrows between steps
+  const traceSummary = [
     ...(agentStep?.looked?.length ? [t("step_looked", { tools: agentStep.looked.map((x) => x.label).join(", ") })] : []),
     ...(agentStep?.agent?.reason ? [t("step_why", { reason: agentStep.agent.reason })] : []),
-    ...(agentStep?.agent?.trace ?? []),
   ];
-  const traceCard = traceItems.length ? (
+  const traceSteps = agentStep?.agent?.trace ?? [];
+  const traceCard = traceSummary.length || traceSteps.length ? (
     <div className="rounded-2xl bg-(--card) p-4 shadow-sm ring-1 ring-black/10">
       <h3 className="text-[11px] font-bold uppercase tracking-wider text-(--muted)">{t("step_trace")}</h3>
-      <ul className="mt-2 max-h-40 space-y-1.5 overflow-y-auto text-xs text-(--muted)">
-        {traceItems.map((x, i) => <li key={i} className="rounded-lg bg-(--bg) px-2 py-1.5">{x}</li>)}
-      </ul>
+      <div className="mt-2 max-h-40 overflow-y-auto text-xs">
+        {traceSummary.length > 0 && (
+          <ul className="space-y-1.5">
+            {traceSummary.map((x, i) => <li key={i} className="rounded-lg bg-(--brand-soft) px-2 py-1.5 font-medium text-(--brand-ink)">{x}</li>)}
+          </ul>
+        )}
+        {traceSteps.length > 0 && (
+          <ol className={`flex flex-col items-stretch text-(--muted) ${traceSummary.length ? "mt-2" : ""}`}>
+            {traceSteps.map((x, i) => {
+              const cut = x.indexOf(":");
+              return (
+                <li key={i} className="flex flex-col items-center">
+                  {i > 0 && <Icon name="arrowright" size={12} className="my-0.5 rotate-90 text-(--accent)" />}
+                  <div className="w-full rounded-lg bg-(--bg) px-2 py-1.5">
+                    {cut > 0 ? <><b className="font-semibold text-(--ink)">{x.slice(0, cut)}</b>{x.slice(cut)}</> : x}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
     </div>
   ) : null;
   return (
