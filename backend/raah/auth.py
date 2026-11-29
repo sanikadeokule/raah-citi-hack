@@ -11,6 +11,7 @@ for LOCK_MINUTES after MAX_FAILED_LOGINS wrong tries, so guessing is not practic
 - Sign in: mobile + PIN (+ role) returns an HS256 JWT signed with RAAH_SIGNING_KEY.
 - Google OAuth2: GET /api/auth/google → Google login page → GET /api/auth/google/callback → JWT.
   First Google login asks the user to pick a role (student/teacher); subsequent logins are instant.
+  Teacher sign-in with Google needs a verified email on RAAH_TEACHER_EMAILS.
   Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env.
 - The token and /api/auth/me carry the registered name, so the app greets the real person.
 """
@@ -61,6 +62,11 @@ _DUMMY_HASH = _hasher.hash("000000-not-a-real-pin")
 
 def teacher_phones() -> set[str]:
     return {p.strip() for p in os.environ.get("RAAH_TEACHER_PHONES", "9000000001,9876543232").split(",") if p.strip()}
+
+
+def teacher_emails() -> set[str]:
+    """Google accounts have no mobile number, so Google teacher sign-in is checked against this email list instead."""
+    return {e.strip().lower() for e in os.environ.get("RAAH_TEACHER_EMAILS", "").split(",") if e.strip()}
 
 
 def weak_pin(pin: str) -> bool:
@@ -404,10 +410,15 @@ def google_callback(code: str = Query(default=""), state: str = Query(default=""
     name = (claims.get("name") or claims.get("email", "").split("@")[0] or "Student").strip()[:60]
     if not google_sub:
         return RedirectResponse(f"{FRONTEND_URL}/login?error=missing_sub")
+    email = str(claims.get("email") or "").strip().lower()
+    email_ok = bool(email) and claims.get("email_verified") in (True, "true") and email in teacher_emails()
 
     now = int(time.time())
     with db.connect() as con:
         row = con.execute("SELECT id, role, name FROM users WHERE google_sub = ?", (google_sub,)).fetchone()
+        # Same rule as PIN registration: only listed teachers get teacher access, checked on every Google sign-in.
+        if (row["role"] if row else role) == "teacher" and not email_ok:
+            return RedirectResponse(f"{FRONTEND_URL}/login?error=not_on_teacher_list")
         if row is None:
             # First Google login: create a new account with no PIN. The (phone, role) pair must stay unique, so a
             # Google account gets a placeholder "g" + 9 hex characters of its Google id instead of a shared empty phone.
