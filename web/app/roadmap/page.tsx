@@ -81,7 +81,7 @@ function RoadmapView() {
     <>
       <Card>
         <p className="mb-2 text-sm font-bold text-[var(--brand-ink)]">{r.career.name}</p>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2">
           <Tile label={t("rm_total_cost")} value={range(tot.cost_low, tot.cost_high)} />
           <Tile label={t("rm_scholarships")} value={tot.scholarship_high ? `− ${range(tot.scholarship_low, tot.scholarship_high)}` : "—"} tone="good" />
           <Tile label={t("rm_stipend")} value={tot.stipend ? `− ${inr(tot.stipend)}` : "—"} tone="good" />
@@ -285,7 +285,7 @@ function RoadmapView() {
         </Card>
 
         {/* the money summary: right under the road, same place and same card on every screen size */}
-        <div className="flex flex-col gap-3">{costBlock()}</div>
+        <div className="flex flex-col gap-3 lg:max-w-sm">{costBlock()}</div>
       </>)}
       {cheer && (
         <div role="status" className="pointer-events-none fixed inset-x-0 bottom-8 z-50 flex justify-center px-4">
